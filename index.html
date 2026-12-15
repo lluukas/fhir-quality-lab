@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A synthetic FHIR data quality engineering demo">
+  <title>FHIR Quality Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./"><span class="mark" aria-hidden="true">+</span> FHIR Quality Lab</a><span class="tag">FHIR R4 · Synthetic data</span></header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">HEALTH DATA INTEROPERABILITY</p><h1>Trust the data<br>before the model.</h1><p class="lede">Inspect a synthetic healthcare dataset for broken references, inconsistent units and missing observations before downstream analytics.</p></div>
+      <aside class="pipeline"><p class="eyebrow">INGESTION PIPELINE</p><div><span class="node">01</span> Collect FHIR resources</div><div class="active"><span class="node">02</span> Audit data quality <span class="dot"></span></div><div><span class="node">03</span> Analytics-ready dataset</div></aside>
+    </section>
+    <section class="workspace" aria-label="Quality audit">
+      <div class="toolbar"><div><h2>Dataset inspection</h2><p>Choose an isolated, reproducible test case.</p></div><label>Scenario<select id="scenario"><option value="mixed">Mixed-quality batch</option><option value="clean">Clean batch</option><option value="duplicate">Duplicate identities</option></select></label><button id="export" class="secondary">Download report ↓</button></div>
+      <div class="metrics" aria-live="polite">
+        <article class="metric"><span>Entry quality</span><strong id="score">—</strong><div class="meter"><div id="fill"></div></div><small id="scoreDetail"></small></article>
+        <article class="metric"><span>Resources in batch</span><strong id="total">—</strong><small id="breakdown"></small></article>
+        <article class="metric"><span>Blocking findings</span><strong class="bad" id="errors">—</strong><small>Ingestion errors</small></article>
+        <article class="metric"><span>Warnings</span><strong class="warn" id="warnings">—</strong><small>Review recommended</small></article>
+      </div>
+      <div class="status" id="status" role="status"></div>
+      <div class="details">
+        <section class="panel findings"><div class="panelHead"><div><h2>Audit findings</h2><p id="count"></p></div><label>Severity<select id="severity"><option value="all">All findings</option><option value="error">Errors</option><option value="warning">Warnings</option></select></label></div>
+          <div class="tableWrap"><table><thead><tr><th>Severity</th><th>Finding</th><th>Entry</th><th>Inspect</th></tr></thead><tbody id="findings"></tbody></table></div>
+        </section>
+        <section class="panel inspector"><div class="panelHead"><div><h2>Resource JSON</h2><p id="selected">Select a finding to inspect.</p></div><button id="reset" class="small">Bundle</button></div><pre id="json" tabindex="0" aria-label="Selected resource JSON"></pre></section>
+      </div>
+    </section>
+    <footer><span>Educational demo · No clinical decisions · No patient data uploaded</span><a href="https://hl7.org/fhir/R4/" rel="noreferrer">FHIR R4 reference ↗</a></footer>
+  </main>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
