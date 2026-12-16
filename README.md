@@ -1,5 +1,7 @@
 # FHIR Quality Lab
 
+[![Quality checks](https://github.com/lluukas/fhir-quality-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/lluukas/fhir-quality-lab/actions/workflows/ci.yml)
+
 **A lightweight data-quality gate for healthcare interoperability and downstream analytics.**
 
 FHIR Quality Lab demonstrates how a healthcare data pipeline can catch structural and semantic problems before a synthetic dataset is handed to analytics or machine learning. It is an engineering prototype, not a medical device or full FHIR validator.
@@ -85,6 +87,18 @@ npm test
 
 Cases cover valid and malformed collections, duplicate identities, out-of-order resources, fullUrl and relative references, wrong resource types, zero numeric values, documented absence, warning-vs-error policy, and non-mutation of data. GitHub Actions runs the unit tests on push and pull request. The workflow is included; its remote execution depends on repository setup.
 
+### Reproduce the reference-lookup experiment
+
+```bash
+node scripts/benchmark.js
+```
+
+The benchmark compares repeated linear scans with a Map index across 100, 1,000 and 5,000 synthetic Patient records and the same number of references. Both approaches must resolve the same expected match count before the timing is printed. The timing includes index construction and reports the median of five runs after warm-up.
+
+For equal numbers of patients and references, repeated scans have worst-case quadratic work; indexing and lookups use expected linear work with additional memory. This isolates unique relative-reference lookup only, not the full audit, clinical validity or end-to-end throughput. Timings depend on the machine.
+
+The CLI integration suite checks clean, blocked, warning-only, malformed and unreadable inputs using actual subprocess exit codes alongside the in-process audit tests.
+
 ## Scope and limitations
 
 - Not a standards-complete FHIR validator. Only collection Bundles, unversioned relative Patient references and exact fullUrl references are within the demo's reference-resolution contract.
@@ -104,7 +118,7 @@ Cases cover valid and malformed collections, duplicate identities, out-of-order 
 
 1. Validate against an official FHIR profile with its validator and compare findings.
 2. Add terminology-service validation and a unit-testable normalization layer.
-3. Benchmark the two-pass index against naive nested-loop reference resolution at increasing dataset sizes.
+3. Extend the isolated reference-lookup benchmark to full audit throughput and memory profiling.
 4. Implement a synthetic multi-site data quality comparison before a federated-learning experiment.
 
 See [the Finnish interview walkthrough](docs/interview-fi.md) for a practical guide to understand and extend the project.
