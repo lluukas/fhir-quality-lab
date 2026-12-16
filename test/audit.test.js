@@ -68,3 +68,37 @@ test('audit neither mutates input nor includes raw patient values in findings',(
   assert.equal(JSON.stringify(b),original);
   assert.ok(!JSON.stringify(r).includes('12345678'));
 });
+
+test('three copies of the same identity flag each entry exactly once per duplicate rule', () => {
+  const bundle = sample('clean');
+  bundle.entry.push(structuredClone(bundle.entry[0]), structuredClone(bundle.entry[0]));
+  const report = audit(bundle);
+  for (const code of ['DUPLICATE_ID', 'DUPLICATE_URL']) {
+    assert.deepEqual(report.issues.filter(issue => issue.code === code).map(issue => issue.index), [0, 16, 17]);
+  }
+});
+
+test('relative identity and conflicting fullUrl cannot silently resolve to different patients', () => {
+  const bundle = sample('clean');
+  bundle.entry[4].fullUrl = 'Patient/demo-1';
+  const report = audit(bundle);
+  assert.ok(report.issues.some(issue => issue.code === 'OBS_SUBJECT' && issue.index === 1));
+  assert.equal(report.accepted, false);
+});
+
+test('unsupported value type does not pass the numeric ingestion contract', () => {
+  const bundle = sample('clean');
+  delete bundle.entry[1].resource.valueQuantity;
+  bundle.entry[1].resource.valueString = 'synthetic';
+  assert.ok(audit(bundle).issues.some(issue => issue.code === 'OBS_VALUE' && issue.index === 1));
+});
+
+test('two value choices cannot pass as a single numeric observation', () => {
+  const bundle = sample('clean');
+  bundle.entry[1].resource.valueString = 'synthetic';
+  assert.ok(audit(bundle).issues.some(issue => issue.code === 'OBS_VALUE' && issue.index === 1));
+});
+
+test('repeated audits produce identical structured reports', () => {
+  assert.deepEqual(audit(sample('duplicate')), audit(sample('duplicate')));
+});
