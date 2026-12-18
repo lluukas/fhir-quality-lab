@@ -37,23 +37,42 @@ function renderFindings() {
   }
   inspect(selectedIndex);
 }
+function updateDecision() {
+  const strict = $('policy').value === 'strict';
+  report = audit(bundle, {strict});
+  const errors = report.issues.filter(issue => issue.severity === 'error').length;
+  const warnings = report.issues.length - errors;
+  $('errors').textContent = errors;
+  $('warnings').textContent = warnings;
+  $('status').classList.toggle('blocked', !report.accepted);
+  if (errors) {
+    $('status').textContent = 'Blocked — resolve all errors before ingestion.';
+  } else if (warnings) {
+    $('status').textContent = strict
+      ? 'Blocked — strict policy also blocks warnings. No errors were found.'
+      : 'Passed with warnings — standard policy allows these findings. Review them before use.';
+  } else {
+    $('status').textContent = 'Passed — no findings under the implemented checks.';
+  }
+}
+
 function run() {
-  bundle=sample($('scenario').value); report=audit(bundle); selectedIndex=null;
+  bundle = sample($('scenario').value);
+  selectedIndex = null;
+  updateDecision();
   const pct=report.total?Math.round(report.clean/report.total*100):0;
   $('score').textContent=pct+'%'; $('fill').style.width=pct+'%';
   $('scoreDetail').textContent=`${report.clean} / ${report.total} entries without findings`;
   $('total').textContent=report.total; $('breakdown').textContent=`${report.patients} Patients · ${report.observations} Observations`;
-  $('errors').textContent=report.issues.filter(i=>i.severity==='error').length;
-  $('warnings').textContent=report.issues.filter(i=>i.severity==='warning').length;
-  $('status').classList.toggle('blocked',!report.accepted);
-  $('status').textContent=report.accepted?'✓ Passed scoped ingestion gate — review any warnings before use.':'! Batch blocked — fix structural and reference errors before ingestion.';
   $('severity').value='all'; renderFindings();
 }
 $('scenario').addEventListener('change',run);
+// Keep the selected JSON and severity filter in place when only the policy changes.
+$('policy').addEventListener('change',updateDecision);
 $('severity').addEventListener('change',renderFindings);
 $('reset').addEventListener('click',()=>inspect(null));
 $('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify({scenario:$('scenario').value,...report},null,2)],{type:'application/json'}));
-  const a=document.createElement('a'); a.href=url; a.download='fhir-quality-report.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(new Blob([JSON.stringify({scenario:$('scenario').value,policy:$('policy').value,...report},null,2)],{type:'application/json'}));
+  const a=document.createElement('a'); a.href=url; a.download=`fhir-${$('scenario').value}-${$('policy').value}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 run();

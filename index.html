@@ -15,12 +15,29 @@
       <aside class="pipeline"><p class="eyebrow">INGESTION PIPELINE</p><div><span class="node">01</span> Collect FHIR resources</div><div class="active"><span class="node">02</span> Audit data quality <span class="dot"></span></div><div><span class="node">03</span> Analytics-ready dataset</div></aside>
     </section>
     <section class="workspace" aria-label="Quality audit">
-      <div class="toolbar"><div><h2>Dataset inspection</h2><p>Choose an isolated, reproducible test case.</p></div><label>Scenario<select id="scenario"><option value="mixed">Mixed-quality batch</option><option value="clean">Clean batch</option><option value="duplicate">Duplicate identities</option></select></label><button id="export" class="secondary">Download report ↓</button></div>
+      <div class="toolbar">
+        <div><h2>Dataset inspection</h2><p>Choose an isolated, reproducible test case.</p></div>
+        <label>Scenario
+          <select id="scenario">
+            <option value="mixed">Mixed-quality batch</option>
+            <option value="warnings">Warnings only</option>
+            <option value="clean">Clean batch</option>
+            <option value="duplicate">Duplicate identities</option>
+          </select>
+        </label>
+        <label>Ingestion policy
+          <select id="policy">
+            <option value="standard">Standard · Block errors</option>
+            <option value="strict">Strict · Block errors and warnings</option>
+          </select>
+        </label>
+        <button id="export" class="secondary">Download report ↓</button>
+      </div>
       <div class="metrics" aria-live="polite">
         <article class="metric"><span>Entry quality</span><strong id="score">—</strong><div class="meter"><div id="fill"></div></div><small id="scoreDetail"></small></article>
         <article class="metric"><span>Resources in batch</span><strong id="total">—</strong><small id="breakdown"></small></article>
-        <article class="metric"><span>Blocking findings</span><strong class="bad" id="errors">—</strong><small>Ingestion errors</small></article>
-        <article class="metric"><span>Warnings</span><strong class="warn" id="warnings">—</strong><small>Review recommended</small></article>
+        <article class="metric"><span>Errors</span><strong class="bad" id="errors">—</strong><small>Always block ingestion</small></article>
+        <article class="metric"><span>Warnings</span><strong class="warn" id="warnings">—</strong><small>Block in strict mode</small></article>
       </div>
       <div class="status" id="status" role="status"></div>
       <div class="details">
