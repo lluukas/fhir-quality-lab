@@ -28,7 +28,8 @@ export const rules = Object.freeze({
   OBS_UNIT_MISMATCH: 'Unexpected unit for supported LOINC code'
 });
 
-export function audit(bundle) {
+// Policy affects the gate decision, never the severity or number of findings.
+export function audit(bundle, {strict = false} = {}) {
   const issues = [];
   const flagged = new Set();
   const add = (code, severity, index, path) => {
@@ -97,6 +98,7 @@ export function audit(bundle) {
       }
     }
   });
-  return {accepted: !issues.some(x => x.severity === 'error'), total:entries.length,
+  const accepted = strict ? issues.length === 0 : !issues.some(issue => issue.severity === 'error');
+  return {accepted, total:entries.length,
     clean:entries.length-flagged.size, patients:patients.size, observations, issues};
 }

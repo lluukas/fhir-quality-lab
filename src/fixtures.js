@@ -20,13 +20,15 @@ export function sample(mode='mixed') {
       entry.push({fullUrl:base+'Observation/'+o.id,resource:o});
     });
   }
-  if(mode==='mixed') {
-    entry[1].resource.subject.reference='Patient/missing';
+  if (mode === 'mixed' || mode === 'warnings') {
     delete entry[6].resource.code.coding;
     entry[7].resource.valueQuantity.code='cm';
+    entry[15].resource.valueQuantity.system='local';
+  }
+  if (mode === 'mixed') {
+    entry[1].resource.subject.reference='Patient/missing';
     delete entry[9].resource.valueQuantity;
     entry[13].resource.status='complete';
-    entry[15].resource.valueQuantity.system='local';
   } else if(mode==='duplicate') {
     entry.push(structuredClone(entry[0]));
     entry.push(structuredClone(entry[1]));
