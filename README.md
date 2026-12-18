@@ -17,26 +17,35 @@ npm start
 
 Open **http://127.0.0.1:8000** in your browser. On Windows, if `python3` is unavailable, run `py -m http.server 8000 --bind 127.0.0.1` instead.
 
-Choose one of three deterministic synthetic datasets:
+### Demo: same data, different decision
 
-| Scenario | Resources | Entries without findings | Expected result |
-|---|---:|---:|---|
-| Clean batch | 16 | 16 (100%) | Pass |
-| Mixed-quality batch | 16 | 10 (63%, rounded) | Block: 3 errors, 3 warnings |
-| Duplicate identities | 18 | 12 (67%) | Block: duplicate identities and ambiguous references |
+Select **Warnings only**. All 16 resources are synthetic. Three entries have coding or unit warnings, so 13 of 16 entries (81%, rounded) have no findings. Select **View** on a warning, then switch **Ingestion policy** from **Standard** to **Strict**. The batch switches from pass to block. The highlighted entry, findings and quality score stay the same.
 
-Inspect individual findings and their JSON paths, filter by severity, and export a machine-readable audit report. Entry quality is the percentage with **no findings**, not a clinical accuracy or model-performance metric.
+| Scenario | Entries without findings | Errors | Warnings | Standard | Strict |
+|---|---:|---:|---:|---|---|
+| Clean batch | 16 / 16 | 0 | 0 | Pass | Pass |
+| Warnings only | 13 / 16 | 0 | 3 | Pass | Block |
+| Mixed-quality batch | 10 / 16 | 3 | 3 | Block | Block |
+| Duplicate identities | 12 / 18 | 12 | 0 | Block | Block |
+
+**What changes?** Standard blocks only errors. Strict also blocks warnings, without relabelling them as errors. These are local demo policies, not requirements imposed by FHIR. Entry quality counts each affected entry once, even when it has multiple findings. It is not a clinical accuracy measure.
+
+**Download report** exports the selected scenario and policy, the gate decision (`accepted`), counts and all findings, even when the table is filtered. The filename includes both selections, e.g. `fhir-warnings-strict.json`. To reproduce the decision in Node.js from the repository root:
+
+```bash
+node --input-type=module -e "import {audit} from './src/audit.js'; import {sample} from './src/fixtures.js'; console.log(audit(sample('warnings'), {strict: true}))"
+```
 
 ### Command-line interface
 
-The same audit engine runs in Node.js without the UI.
+The file-based CLI uses the same audit engine with the standard policy. Strict mode is available in the dashboard and through the JavaScript API.
 
 ```bash
 npm run audit
 node src/cli.js path/to/synthetic-bundle.json
 ```
 
-Exit codes: **0** = no blocking findings; **1** = blocked batch; **2** = input could not be read or parsed. The default CLI run intentionally returns 1 (mixed-quality fixture).
+Exit codes: **0** = no errors (warnings allowed); **1** = blocked batch; **2** = input could not be read or parsed. The default CLI run intentionally returns 1 (mixed-quality fixture).
 
 ## Architecture
 
@@ -75,7 +84,7 @@ The prototype implements a small **local ingestion contract** for FHIR R4 collec
 
 - **Two-pass indexing:** maps make it possible to resolve a Patient reference even when its resource appears later in the file. The algorithm performs expected O(n) entry-indexing and reference lookups, using O(n) additional memory for indexes. Reading nested fields and building findings adds work proportional to their size. It does not scan the whole collection for every observation.
 - **Deterministic findings:** each result has a stable rule identifier, severity, entry index and field path. This makes regressions testable and allows automation without parsing human-facing messages.
-- **No silent correction:** the engine reports inconsistencies rather than inventing a clinical value or changing the input. Warnings require review; errors block ingestion.
+- **No silent correction:** the engine reports inconsistencies rather than inventing a clinical value or changing the input. Errors always block ingestion. The selected policy determines whether warnings block it too.
 - **Privacy by design for the demo:** generated synthetic records only, no server-side ingestion, no analytics SDKs, no external scripts, no real patient identifiers. Reports omit raw values and local resource contents. The CLI still reads local files; never use real patient information in this prototype.
 - **Small dependency surface:** the UI and CLI share standard JavaScript modules; Node's built-in test runner avoids third-party runtime and testing dependencies.
 
